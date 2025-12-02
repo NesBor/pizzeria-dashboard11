@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Анализ пиццерий - Рейтинг и ошибки</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+        }
+        
+        .nav-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        
+        .nav-btn {
+            padding: 12px 20px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+        
+        .nav-btn:hover, .nav-btn.active {
+            background: #667eea;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            display: none;
+        }
+        
+        .content.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .pizzeria-title {
+            font-size: 2em;
+            color: #333;
+            margin-bottom: 30px;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 15px;
+        }
+        
+        .kp-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        
+        .kp-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .kp-card .label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+        
+        .kp-card .value {
+            font-size: 2em;
+            font-weight: bold;
+        }
+        
+        .kp-card.bad {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .kp-card.medium {
+            background: linear-gradient(135deg, #ffd89b 0%, #ff9a56 100%);
+        }
+        
+        .kp-card.good {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .sections {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+        
+        .item-list {
+            list-style: none;
+        }
+        
+        .item-list li {
+            padding: 10px;
+            background: white;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 3px solid #667eea;
+        }
+        
+        .item-list .name {
+            flex: 1;
+            font-weight: 500;
+            color: #333;
+            font-size: 0.95em;
+        }
+        
+        .item-list .count {
+            background: #667eea;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        
+        .item-list .count.high {
+            background: #f5576c;
+        }
+        
+        .item-list .count.medium {
+            background: #ff9a56;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 350px;
+            margin: 30px 0;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        
+        .chart-container.full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .top-problems {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            grid-column: 1 / -1;
+        }
+        
+        .top-problems h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+        
+        .problem-item {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            background: #f8f9fa;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .problem-number {
+            background: #667eea;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 12px;
+            flex-shrink: 0;
+            font-size: 0.9em;
+        }
+        
+        .problem-info {
+            flex: 1;
+        }
+        
+        .problem-name {
+            font-weight: 600;
+            color: #333;
+            font-size: 0.95em;
+        }
+        
+        .problem-count {
+            background: #667eea;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+        
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 40px;
+            font-size: 0.9em;
+        }
+        
+        @media (max-width: 768px) {
+            .kp-cards {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .header h1 {
+                font-size: 1.5em;
+            }
+            
+            .nav-btn {
+                padding: 8px 12px;
+                font-size: 11px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Анализ пиццерий: КП, Ошибки и Рейтинги</h1>
+            <div class="nav-buttons">
+                <button class="nav-btn active" onclick="showPizzeria(event, 'Когалым-1')">Когалым-1</button>
+                <button class="nav-btn" onclick="showPizzeria(event, 'Нижневартовск-1')">НВ-1</button>
+                <button class="nav-btn" onclick="showPizzeria(event, 'Нижневартовск-2')">НВ-2</button>
+                <button class="nav-btn" onclick="showPizzeria(event, 'Нижневартовск-3')">НВ-3</button>
+                <button class="nav-btn" onclick="showPizzeria(event, 'Тобольск-2')">Тобольск-2</button>
+                <button class="nav-btn" onclick="showPizzeria(event, 'Тобольск-3')">Тобольск-3</button>
+            </div>
+        </div>
+
+        <!-- Когалым-1 -->
+        <div id="Когалым-1" class="content active">
+            <div class="pizzeria-title">🍕 Когалым-1</div>
+            <div class="kp-cards">
+                <div class="kp-card good"><div class="label">Общий КП</div><div class="value">0.71%</div></div>
+                <div class="kp-card"><div class="label">КП Доставка</div><div class="value">0.41%</div></div>
+                <div class="kp-card good"><div class="label">КП Продукт</div><div class="value">0.42%</div></div>
+                <div class="kp-card"><div class="label">Всего ошибок</div><div class="value">100</div></div>
+            </div>
+            <div class="sections">
+                <div class="section">
+                    <h2>👷 Топ курьеров</h2>
+                    <ul class="item-list">
+                        <li><span class="name">Багинский Мичеслав</span><span class="count high">4</span></li>
+                        <li><span class="name">Мосолов Никита</span><span class="count high">4</span></li>
+                        <li><span class="name">Халимбеков Дальгьат</span><span class="count">3</span></li>
+                        <li><span class="name">Кулов Рустамджон</span><span class="count">3</span></li>
+                        <li><span class="name">Осмонов Рустамбек</span><span class="count">3</span></li>
+                    </ul>
+                </div>
+                <div class="section">
+                    <h2>👔 ТОП МС (Продукт)</h2>
+                    <ul class="item-list">
+                        <li><span class="name">Саипова Садокат</span><span class="count high">21</span></li>
+                        <li><span class="name">Рашидова Айшат</span><span class="count high">17</span></li>
+                        <li><span class="name">Сагитова Зарема</span><span class="count">11</span></li>
+                        <li><span class="name">Кузнецова Екатерина</span><span class="count">6</span></li>
+                    </ul>
+                </div>
+                <div class="section">
+                    <h2>🚚 ТОП МС (Доставка)</h2>
+                    <ul class="item-list">
+                        <li><span class="name">Саипова Садокат</span><span class="count high">16</span></li>
+                        <li><span class="name">Рашидова Айшат</span><span class="count">11</span></li>
+                        <li><span class="name">Кузнецова Екатерина</span><span class="count">8</span></li>
+                        <li><span class="name">Сагитова Зарема</span><span class="count">7</span></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="top-problems">
+                <h2>⚠️ Топ проблем</h2>
+                <div class="problem-item"><div class="problem-number">1</div><div class="problem-info"><div class="problem-name">Перепутали продукт в заказе</div></div><div class="problem-count">26</div></div>
+                <div class="problem-item"><div class="problem-number">2</div><div class="problem-info"><div class="problem-name">Клиент не получил продукт</div></div><div class="problem-count">18</div></div>
+                <div class="problem-item"><div class="problem-number">3</div><div class="problem-info"><div class="problem-name">Продукт холодный</div></div><div class="problem-count">16</div></div>
+                <div class="problem-item"><div class="problem-number">4</div><div class="problem-info"><div class="problem-name">Заказ отмечен выданным</div></div><div class="problem-count">11</div></div>
+                <div class="problem-item"><div class="problem-number">5</div><div class="problem-info"><div class="problem-name">Продукт мятый</div></div><div class="problem-count">8</div></div>
+            </div>
+            <div class="chart-container full-width" style="height: 400px;"><canvas id="chart-Когалым-1"></canvas></div>
+        </div>
+
+        <!-- Нижневартовск-1 -->
+        <div id="Нижневартовск-1" class="content">
+            <div class="pizzeria-title">🍕 Нижневартовск-1</div>
+            <div class="kp-cards">
+                <div class="kp-card good"><div class="label">Общий КП</div><div class="value">0.62%</div></div>
+                <div class="kp-card good"><div class="label">КП Доставка</div><div class="value">0.31%</div></div>
+                <div class="kp-card good"><div class="label">КП Продукт</div><div class="value">0.37%</div></div>
+                <div class="kp-card good"><div class="label">Всего ошибок</div><div class="value">74</div></div>
+            </div>
+            <div class="sections">
+                <div class="section">
+                    <h2>👷 Топ курьеров</h2>
+                    <ul class="item-list">
+                        <li><span class="name">Гусейнов Руслан</span><span class="count">3</span></li>
+                        <li><span class="name">Светляков Максим</span><span class="count">3</span></li>
+                        <li><span class="name">Беликов Кирилл</span><span class="count">2</span></li>
+                        <li><span class="name">Азизов Мирзоазиз</span><span class="count">2</span></li>
+                        <li><span class="name">Абдураимов Исломбек</span><span class="count">2</span></li>
+                    </ul>
+                </div>
+                <div class="section">
+                    <h2>👔 ТОП МС (Продукт)</h2>
+                    <ul class="item-list">
+                        <li><span class="name">Мелкозеров Кирилл</span><span class="count high">14</span></li>
+                        <li><span class="name">Шипилин Александр</span><span class="count high">12</span></li>
+                        <li><span class="name">Фёдорова Анастасия</span><span class="count">11</span></li>
+                        <li><span class="name">Искандаров Шарифджон</span><span class="count">5</span></li>
+                    </ul>
+                </div>
+                <div class="section">
+                    <h2>🚚 ТОП МС (Доставка)</h2>
+                    <ul class="item-list">
+                        <li><span class="name">Мелкозеров Кирилл</span><span class="count high">14</span></li>
+                        <li><span class="name">Фёдорова Анастасия</span><span class="count">6</span></li>
+                        <li><span class="name">Искандаров Шарифджон</span><span class="count">4</span></li>
+                        <li><span class="name">Шипилин Александр</span><span class="count">3</span></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="top-problems">
+                <h2>⚠️ Топ проблем</h2>
+                <div class="problem-item"><div class="problem-number">1</div><div class="problem-info"><div class="problem-name">Клиент не получил продукт</div></div><div class="problem-count">16</div></div>
+                <div class="problem-item"><div class="problem-number">2</div><div class="problem-info"><div class="problem-name">Продукт холодный</div></div><div class="problem-count">11</div></div>
+                <div class="problem-item"><div class="problem-number">3</div><div class="problem-info"><div class="problem-name">Продукт размок/разваливается</div></div><div class="problem-count">9</div></div>
+                <div class="problem-item"><div class="problem-number">4</div><div class="problem-info"><div class="problem-name">Перепутали продукт</div></div><div class="problem-count">6</div></div>
+                <div class="problem-item"><div class="problem-number">5</div><div class="problem-info"><div class="problem-name">Мало начинки</div></div><div class="problem-count">6</div></div>
+            </div>
+            <div class="chart-container full-width" style="height: 400px;"><canvas id="chart-Нижневартовск-1"></canvas></div>
+        </div>
+
+        <!-- Нижневартовск-2 -->
+        <div id="Нижневартовск-2" class="content">
+            <div class="pizzeria-title">🍕 Нижневартовск-2</div>
+            <div class="kp-cards">
+                <div class="kp-card bad"><div class="label">Общий КП</div><div class="value">0.90%</div></div>
+                <div class="kp-card"><div class="label">КП Доставка</div><div class="value">0.31%</div></div>
+                <div class="kp-card bad"><div class="label">КП Продукт</div><div class="value">0.68%</div></div>
+                <div class="kp-card bad"><div class="label">Всего ошибок</div><div class="value">110</div></div>
+            </div>
+            <div class="sections">
+                <div class="section">
+                    <h2>👷 Топ курьеров</h2>
+                    <ul class="item-list">
+                        <li><span class="name">Керимов Омар</span><span class="count high">8</span></li>
+                        <li><span class="name">Султанов Денис</span><span class="count high">5</span></li>
+                        <li><span class="name">Кочкуров Александр</span><span class="count">3</span></li>
+                        <li><span class="name">Картамышев Степан</span><span class="count">3</span></li>
+                        <li><span class="name">Залогин Владимир</span><span class="count">2</span></li>
+                    </ul>
+                </div>
+                <div class="section">
+                    <h2>👔 ТОП МС (Продукт)</h2>
+                    <ul class="item-list">
+                        <li><span class="name">Кручкас Елизавета</span><span class="count high">32</span></li>
+                        <li><span class="name">Руденко Полина</span><span class="count high">26</span></li>
+                        <li><span class="name">Загирова Кристина</span><span class="count">20</span></li>
+                        <li><span class="name">Искандаров Шарифджон</span><span class="count">5</span></li>
+                    </ul>
+                </div>
+                <div class="section">
+                    <h2>🚚 ТОП МС (Доставка)</h2>
+                    <ul class="item-list">
+                        <li><span class="name">Руденко Полина</span><span class="count">12</span></li>
+                        <li><span class="name">Загирова Кристина</span><span class="count">8</span></li>
+                        <li><span class="name">Кручкас Елизавета</span><span class="count">7</span></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="top-problems">
+                <h2>⚠️ Топ проблем</h2>
+                <div class="problem-item"><div class="problem-number">1</div><div class="problem-info"><div class="problem-name">Продукт подгорел, запах гари</div></div><div class="problem-count">25</div></div>
+                <div class="problem-item"><div class="problem-number">2</div><div class="problem-info"><div class="problem-name">Перепутали продукт</div></div><div class="problem-count">22</div></div>
+                <div class="problem-item"><div class="problem-number">3</div><div class="problem-info"><div class="problem-name">Клиент не получил продукт</div></div><div class="problem-count">19</div></div>
+                <div class="problem-item"><div class="problem-number">4</div><div class="problem-info"><div class="problem-name">Мало начинки</div></div><div class="problem-count">10</div></div>
+                <div class="problem-item"><div class="problem-number">5</div><div class="problem-info"><div class="problem-name">Дубль обращения</div></div><div class="problem-count">9</div></div>
+            </div>
+            <div class="chart-container full-width" style="height: 400px;"><canvas id="chart-Нижневартовск-2"></canvas></div>
+        </div>
+
+        <!-- Нижневартовск-3 -->
+        <div id="Нижневартовск-3" class="content">
+            <div class="pizzeria-title">🍕 Нижневартовск-3</div>
+            <div class="kp-cards">
+                <div class="kp-card bad"><div class="label">Общий КП</div><div class="value">0.98%</div></div>
+                <div class="kp-card"><div class="label">КП Доставка</div><div class="value">0.27%</div></div>
+                <div class="kp-card bad"><div class="label">КП Продукт</div><div class="value">0.73%</div></div>
+                <div class="kp-card bad"><div class="label">Всего ошибок</div><div class="value">109</div></div>
+            </div>
+            <div class="sections">
+                <div class="section">
+                    <h2>👷 Топ курьеров</h2>
+                    <ul class="item-list">
+                        <li><span class="name">Бутаков Олег</span><span class="count high">5</span></li>
+                        <li><span class="name">Марков Александр</span><span class="count high">5</span></li>
+                        <li><span class="name">Сангов Ислам</span><span class="count">3</span></li>
+                        <li><span class="name">Кузьмин Дмитрий</span><span class="count">2</span></li>
+                        <li><span class="name">Елизаров Александр</span><span class="count">2</span></li>
+                    </ul>
+                </div>
+                <div class="section">
+                    <h2>👔 ТОП МС (Продукт)</h2>
+                    <ul class="item-list">
+                        <li><span class="name">Фомин Максим</span><span class="count high">23</span></li>
+                        <li><span class="name">Корнева Людмила</span><span class="count">20</span></li>
+                        <li><span class="name">Хасанов Артур</span><span class="count">19</span></li>
+                        <li><span class="name">Каримова Камила</span><span class="count">16</span></li>
+                    </ul>
+                </div>
+                <div class="section">
+                    <h2>🚚 ТОП МС (Доставка)</h2>
+                    <ul class="item-list">
+                        <li><span class="name">Фомин Максим</span><span class="count">8</span></li>
+                        <li><span class="name">Хасанов Артур</span><span class="count">7</span></li>
+                        <li><span class="name">Каримова Камила</span><span class="count">6</span></li>
+                        <li><span class="name">Корнева Людмила</span><span class="count">2</span></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="top-problems">
+                <h2>⚠️ Топ проблем</h2>
+                <div class="problem-item"><div class="problem-number">1</div><div class="problem-info"><div class="problem-name">Мало начинки</div></div><div class="problem-count">18</div></div>
+                <div class="problem-item"><div class="problem-number">2</div><div class="problem-info"><div class="problem-name">Клиент не получил продукт</div></div><div class="problem-count">14</div></div>
+                <div class="problem-item"><div class="problem-number">3</div><div class="problem-info"><div class="problem-name">Продукт подгорел</div></div><div class="problem-count">13</div></div>
+                <div class="problem-item"><div class="problem-number">4</div><div class="problem-info"><div class="problem-name">Продукт холодный</div></div><div class="problem-count">12</div></div>
+                <div class="problem-item"><div class="problem-number">5</div><div class="problem-info"><div class="problem-name">Перепутали продукт</div></div><div class="problem-count">10</div></div>
+            </div>
+            <div class="chart-container full-width" style="height: 400px;"><canvas id="chart-Нижневартовск-3"></canvas></div>
+        </div>
+
+        <!-- Тобольск-2 -->
+        <div id="Тобольск-2" class="content">
+            <div class="pizzeria-title">🍕 Тобольск-2</div>
+            <div class="kp-cards">
+                <div class="kp-card medium"><div class="label">Общий КП</div><div class="value">0.86%</div></div>
+                <div class="kp-card"><div class="label">КП Доставка</div><div class="value">0.29%</div></div>
+                <div class="kp-card medium"><div class="label">КП Продукт</div><div class="value">0.58%</div></div>
+                <div class="kp-card medium"><div class="label">Всего ошибок</div><div class="value">64</div></div>
+            </div>
+            <div class="sections">
+                <div class="section">
+                    <h2>👷 Топ курьеров</h2>
+                    <ul class="item-list">
+                        <li><span class="name">Клюсов Иван</span><span class="count">3</span></li>
+                        <li><span class="name">Бирнбаумс Вячеслав</span><span class="count">2</span></li>
+                        <li><span class="name">Имомалиев Азиз</span><span class="count">2</span></li>
+                        <li><span class="name">Якшиева Наталья</span><span class="count">2</span></li>
+                        <li><span class="name">Нигматуллин Вилдан</span><span class="count">2</span></li>
+                    </ul>
+                </div>
+                <div class="section">
+                    <h2>👔 ТОП МС (Продукт)</h2>
+                    <ul class="item-list">
+                        <li><span class="name">Касимов Элёр</span><span class="count high">17</span></li>
+                        <li><span class="name">Черкашина Светлана</span><span class="count">10</span></li>
+                        <li><span class="name">Ильясова Анастасия</span><span class="count">10</span></li>
+                        <li><span class="name">Абдулова Элиза</span><span class="count">5</span></li>
+                    </ul>
+                </div>
+                <div class="section">
+                    <h2>🚚 ТОП МС (Доставка)</h2>
+                    <ul class="item-list">
+                        <li><span class="name">Касимов Элёр</span><span class="count">8</span></li>
+                        <li><span class="name">Ильясова Анастасия</span><span class="count">7</span></li>
+                        <li><span class="name">Черкашина Светлана</span><span class="count">2</span></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="top-problems">
+                <h2>⚠️ Топ проблем</h2>
+                <div class="problem-item"><div class="problem-number">1</div><div class="problem-info"><div class="problem-name">Продукт подгорел, запах гари</div></div><div class="problem-count">12</div></div>
+                <div class="problem-item"><div class="problem-number">2</div><div class="problem-info"><div class="problem-name">Клиент не получил продукт</div></div><div class="problem-count">10</div></div>
+                <div class="problem-item"><div class="problem-number">3</div><div class="problem-info"><div class="problem-name">Перепутали продукт</div></div><div class="problem-count">9</div></div>
+                <div class="problem-item"><div class="problem-number">4</div><div class="problem-info"><div class="problem-name">Мало начинки</div></div><div class="problem-count">6</div></div>
+                <div class="problem-item"><div class="problem-number">5</div><div class="problem-info"><div class="problem-name">Продукт мятый</div></div><div class="problem-count">4</div></div>
+            </div>
+            <div class="chart-container full-width" style="height: 400px;"><canvas id="chart-Тобольск-2"></canvas></div>
+        </div>
+
+        <!-- Тобольск-3 -->
+        <div id="Тобольск-3" class="content">
+            <div class="pizzeria-title">🍕 Тобольск-3</div>
+            <div class="kp-cards">
+                <div class="kp-card good"><div class="label">Общий КП</div><div class="value">0.69%</div></div>
+                <div class="kp-card good"><div class="label">КП Доставка</div><div class="value">0.24%</div></div>
+                <div class="kp-card good"><div class="label">КП Продукт</div><div class="value">0.44%</div></div>
+                <div class="kp-card good"><div class="label">Всего ошибок</div><div class="value">58</div></div>
+            </div>
+            <div class="sections">
+                <div class="section">
+                    <h2>👷 Топ курьеров</h2>
+                    <ul class="item-list">
+                        <li><span class="name">Байдашин Владислав</span><span class="count high">6</span></li>
+                        <li><span class="name">Мусаев Муслим</span><span class="count">2</span></li>
+                        <li><span class="name">Бизин Анатолий</span><span class="count">2</span></li>
+                        <li><span class="name">Ахметчанова Анзеля</span><span class="count">1</span></li>
+                        <li><span class="name">Бронникова Наталья</span><span class="count">1</span></li>
+                    </ul>
+                </div>
+                <div class="section">
+                    <h2>👔 ТОП МС (Продукт)</h2>
+                    <ul class="item-list">
+                        <li><span class="name">Захарова Татьяна</span><span class="count">12</span></li>
+                        <li><span class="name">Зайцева Александра</span><span class="count">12</span></li>
+                        <li><span class="name">Абдулова Элиза</span><span class="count">6</span></li>
+                        <li><span class="name">Черкашина Светлана</span><span class="count">5</span></li>
+                    </ul>
+                </div>
+                <div class="section">
+                    <h2>🚚 ТОП МС (Доставка)</h2>
+                    <ul class="item-list">
+                        <li><span class="name">Абдулова Элиза</span><span class="count">6</span></li>
+                        <li><span class="name">Зайцева Александра</span><span class="count">4</span></li>
+                        <li><span class="name">Захарова Татьяна</span><span class="count">4</span></li>
+                        <li><span class="name">Черкашина Светлана</span><span class="count">1</span></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="top-problems">
+                <h2>⚠️ Топ проблем</h2>
+                <div class="problem-item"><div class="problem-number">1</div><div class="problem-info"><div class="problem-name">Клиент не получил продукт</div></div><div class="problem-count">10</div></div>
+                <div class="problem-item"><div class="problem-number">2</div><div class="problem-info"><div class="problem-name">Перепутали продукт</div></div><div class="problem-count">8</div></div>
+                <div class="problem-item"><div class="problem-number">3</div><div class="problem-info"><div class="problem-name">Не положили ингредиенты</div></div><div class="problem-count">6</div></div>
+                <div class="problem-item"><div class="problem-number">4</div><div class="problem-info"><div class="problem-name">Продукт подгорел</div></div><div class="problem-count">6</div></div>
+                <div class="problem-item"><div class="problem-number">5</div><div class="problem-info"><div class="problem-name">Ингредиенты распределены неравномерно</div></div><div class="problem-count">5</div></div>
+            </div>
+            <div class="chart-container full-width" style="height: 400px;"><canvas id="chart-Тобольск-3"></canvas></div>
+        </div>
+
+        <div class="footer">
+            <p>📊 Аналитический дашборд по ошибкам пиццерий | Обновлено: 2 декабря 2025</p>
+        </div>
+    </div>
+
+    <script>
+        const chartData = {
+            'Когалым-1': { labels: ['Продукт', 'Доставка', 'Ресторан', 'Прочее'], data: [93, 70, 9, 22] },
+            'Нижневартовск-1': { labels: ['Продукт', 'Доставка', 'Ресторан', 'Прочее'], data: [70, 38, 11, 15] },
+            'Нижневартовск-2': { labels: ['Продукт', 'Доставка', 'Ресторан', 'Прочее'], data: [111, 45, 4, 18] },
+            'Нижневартовск-3': { labels: ['Продукт', 'Доставка', 'Ресторан', 'Прочее'], data: [113, 42, 16, 17] },
+            'Тобольск-2': { labels: ['Продукт', 'Доставка', 'Ресторан', 'Прочее'], data: [67, 24, 5, 7] },
+            'Тобольск-3': { labels: ['Продукт', 'Доставка', 'Ресторан', 'Прочее'], data: [52, 24, 6, 11] }
+        };
+
+        const colors = ['#667eea', '#f5576c', '#ff9a56', '#4facfe'];
+        let charts = {};
+
+        function showPizzeria(event, pizzeria) {
+            document.querySelectorAll('.content').forEach(el => el.classList.remove('active'));
+            document.getElementById(pizzeria).classList.add('active');
+            
+            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+            event.target.classList.add('active');
+
+            setTimeout(() => {
+                if (!charts[pizzeria]) {
+                    const ctx = document.getElementById(`chart-${pizzeria}`);
+                    if (ctx) {
+                        charts[pizzeria] = new Chart(ctx, {
+                            type: 'doughnut',
+                            data: {
+                                labels: chartData[pizzeria].labels,
+                                datasets: [{
+                                    data: chartData[pizzeria].data,
+                                    backgroundColor: colors,
+                                    borderColor: '#fff',
+                                    borderWidth: 2
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: { position: 'bottom', labels: { padding: 15, font: { size: 13, weight: 'bold' } } }
+                                }
+                            }
+                        });
+                    }
+                }
+            }, 100);
+        }
+
+        window.addEventListener('load', () => {
+            Object.keys(chartData).forEach(pizzeria => {
+                const ctx = document.getElementById(`chart-${pizzeria}`);
+                if (ctx && pizzeria === 'Когалым-1') {
+                    charts[pizzeria] = new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: chartData[pizzeria].labels,
+                            datasets: [{
+                                data: chartData[pizzeria].data,
+                                backgroundColor: colors,
+                                borderColor: '#fff',
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { position: 'bottom', labels: { padding: 15, font: { size: 13, weight: 'bold' } } }
+                            }
+                        }
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
